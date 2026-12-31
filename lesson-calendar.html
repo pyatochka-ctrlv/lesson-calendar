@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="uk"><head><meta charset="utf-8">
+<title>Календар розробки уроків</title>
+<meta name="claude:search" content="Календар розробки уроків для кількох навчальних програм: показує дати занять, дедлайни підготовки та запас готових уроків. Користувач змінює статус уроку, додає паузи й дні занять, а дати перераховуються. Темно-фіолетова шапка зі смугами уроків і місячна сітка. Lesson production calendar, content planner, course schedule tracker.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#17102a);--ink:light-dark(#21143b,#f3effc);--dim:light-dark(#655a7c,#b5a9cf);--line:light-dark(#ddd6ea,#3b2f58);--soft:light-dark(#f4f0fb,#21183a);--bad:light-dark(#c5173a,#ff8097)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Onest,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(30px,5vw,44px);line-height:1.05;font-weight:800}h2{font-size:26px;line-height:1.1;font-weight:800}
+.band{padding:clamp(24px,3.5vw,44px) max(16px,calc((100vw - 1200px)/2))}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 16px;font-weight:600}
+:focus-visible{outline:3px solid #ffb52e;outline-offset:2px}
+.mc{--c:#1f7a3a;--t:#fff}.kids{--c:#7445dd;--t:#fff}.jun{--c:#ffb52e;--t:#21143b}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{background:#2a1850;color:#fff}
+.top{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:end;justify-content:space-between;margin-bottom:26px}
+.top p{color:#d9cdf3}
+.lane{padding:16px 0;border-top:1px solid #54407f}
+.lh{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;margin-bottom:10px}
+.lh b{font-size:20px;font-weight:800}.lh span{flex:1 1 260px;color:#e5dcf8}.lh em{font-style:normal;color:#ffc9d2;font-weight:600}
+.lh button{background:none;border-color:#7b66ab;color:#fff}.lh button.chk{background:#ffb52e;border-color:#ffb52e;color:#21143b}
+.road{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px}
+.road button{min-height:58px;padding:4px 2px;border:2px dashed #8d78bd;background:none;color:#fff;line-height:1.15;font-size:19px;font-weight:800}
+.road small{display:block;font-size:13px;font-weight:500;white-space:nowrap}
+.road .s1,.road .s2{border-style:solid;border-color:#fff}
+.road .s3{background:var(--c);border:2px solid var(--c);color:var(--t)}
+.road .late{border-color:#ff8097;color:#ffc9d2}
+@media(max-width:760px){.road{grid-template-columns:repeat(6,minmax(0,1fr))}.road button:nth-child(n+7){display:none}}
+</style>
+<header class="band"><div class="top"><h1>Календар розробки уроків</h1><p id="pace"></p></div>
+<div id="lanes"><p></p></div></header>
+<style>
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:14px}.bar h2{flex:1 1 200px}
+.wd,.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.wd{color:var(--dim);font-size:14px;font-weight:600}.wd span{padding:4px 8px}
+.grid{border-top:1px solid var(--line);border-left:1px solid var(--line)}
+.day{min-height:104px;padding:6px;border:solid var(--line);border-width:0 1px 1px 0;display:flex;flex-direction:column;gap:4px}
+.day i{font-style:normal;font-size:14px;font-weight:600}.out{background:var(--soft)}.out i{color:var(--dim)}
+.now i{background:var(--ink);color:var(--bg);border-radius:8px;padding:0 7px;align-self:start}
+.chip{min-height:28px;border:2px solid var(--c);border-radius:7px;padding:1px 6px;font-size:13px;text-align:left;background:none;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.chip.s3{background:var(--c);color:var(--t)}.chip.due{border:0;border-bottom:2px dashed var(--c);border-radius:0}.chip.late{color:var(--bad)}
+.key{margin-top:12px;color:var(--dim);font-size:14px}
+@media(max-width:600px){.chip .w{display:none}.chip{padding:1px 3px;text-align:center}.day{padding:4px 2px;min-height:84px}.wd span{padding:4px 2px}}
+</style>
+<section class="band"><div class="bar"><h2 id="mon"></h2><button id="prev" aria-label="Попередній місяць">←</button><button id="tod">Сьогодні</button><button id="next" aria-label="Наступний місяць">→</button></div>
+<div class="wd"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Нд</span></div>
+<div class="grid" id="grid"></div>
+<p class="key">Зафарбовано: урок готовий. Контур: заняття є, а урок ще не готовий. ⚑ — день, до якого урок треба здати. Натисніть на будь-який урок, щоб змінити статус.</p></section>
+<style>
+.todo{background:var(--soft)}.todo h3{margin:22px 0 4px;font-size:18px}.todo h3.late{color:var(--bad)}
+.row{display:grid;grid-template-columns:84px minmax(0,1fr) auto;gap:4px 16px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.row time{font-weight:800}.row button{border:0;background:none;padding:0;text-align:left;line-height:1.3}
+.row small{display:block;color:var(--dim);font-size:14px;font-weight:400}
+.row u{text-decoration:none;display:inline-block;width:12px;height:12px;border-radius:4px;background:var(--c);margin-right:8px}
+select,input,textarea{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:8px 10px;width:100%;font-size:16px}
+@media(max-width:600px){.row{grid-template-columns:70px minmax(0,1fr)}.row select{grid-column:2}}
+dialog{border:0;border-radius:18px;padding:24px;width:min(480px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:#150b2ecc}dialog label{display:block;margin-top:14px;font-weight:600;font-size:15px}dialog label>*{margin-top:4px;font-weight:400}
+dialog p{color:var(--dim);margin-top:6px}.two{display:grid;grid-template-columns:1fr 1fr;gap:0 12px;align-items:end}
+.days{display:flex;gap:5px;margin-top:6px}.days label{flex:1;margin:0;text-align:center}.days input{position:absolute;opacity:0;width:1px;min-height:0;padding:0}.days span{display:grid;place-items:center;height:44px;border:1px solid var(--line);border-radius:10px;margin:0}.days :checked+span{background:var(--ink);color:var(--bg)}.days :focus-visible+span{outline:3px solid #ffb52e}
+.act{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}.pri{background:var(--ink);color:var(--bg)}
+.pz{display:flex;justify-content:space-between;align-items:center;margin-top:6px}
+#msg{position:fixed;left:16px;right:16px;bottom:16px;margin:auto;max-width:460px;background:#c5173a;color:#fff;padding:14px 18px;border-radius:12px}
+</style>
+<section class="band todo"><h2>Що готувати далі</h2><div id="todo"></div></section>
+<dialog id="dlg"></dialog><div id="msg" role="status" hidden></div>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const D=864e5,num=s=>{const[a,b,c]=String(s).split('-').map(Number);return Date.UTC(a,b-1,c)/D},iso=n=>new Date(n*D).toISOString().slice(0,10);
+const wd=n=>(n+3)%7,today=()=>{const t=new Date;return Date.UTC(t.getFullYear(),t.getMonth(),t.getDate())/D};
+const fmt=(n,o)=>new Intl.DateTimeFormat('uk',{timeZone:'UTC',...o}).format(new Date(n*D)),dm=n=>fmt(n,{day:'numeric',month:'long'}),sh=n=>fmt(n,{day:'2-digit',month:'2-digit'}),W=['Пн','Вт','Ср','Чт','Пт','Сб','Нд'];
+const pl=(n,a,b,c)=>n+' '+(n%10==1&&n%100!=11?a:n%10>1&&n%10<5&&(n%100<10||n%100>20)?b:c),les=n=>pl(n,'урок','уроки','уроків');
+const ST=['Не почато','У роботі','На перевірці','Готово'],CL={mc:'mc',kids:'kids',jun:'jun'};
+let P=[],db=null,busy=0,view=null,plan={};
+const st=(p,n)=>Number(p.st?.[n]??(n<=p.readyTo?3:0));
+const opts=v=>ST.map((s,i)=>`<option value="${i}"${i==v?' selected':''}>${s}</option>`).join('');
+// Розклад: від опорного уроку вперед по днях занять, паузи пропускаються
+const sched=p=>{const out=[],off=(p.pauses||[]).map(x=>[num(x.a),num(x.b)]),a=num(p.date);let n=+p.lesson;
+ for(let d=a;n<=p.total&&d<a+1500;d++){if(!(d==a||p.days.includes(wd(d)))||off.some(x=>d>=x[0]&&d<=x[1]))continue;
+  let due=d-p.lead;if(wd(due)>4)due-=wd(due)-4;out.push({p,n:n++,d,due,s:st(p,n-1)})}return out};
+const name=(p,n)=>p.titles?.[n]?`Урок ${n}. ${p.titles[n]}`:`Урок ${n}`;
+function draw(){
+ const t=today();if(!view){const x=new Date((t-wd(t)+6)*D);view=[x.getUTCFullYear(),x.getUTCMonth()]}
+ plan={};P.forEach(p=>plan[p.id]=sched(p));const all=P.flatMap(p=>plan[p.id]);
+ $('pace').textContent=`Щоб не втрачати запас: ${les(P.reduce((a,p)=>a+p.days.length,0))} на тиждень`;
+ $('lanes').innerHTML=P.map(p=>{const f=plan[p.id].filter(x=>x.d>=t),g=f.find(x=>x.s<3),k=g?f.indexOf(g):f.length;
+  return `<div class="lane ${CL[p.id]||'mc'}"><div class="lh"><b>${esc(p.name)}</b><span>${f.length?`Запас: ${les(k)}. `+(g?`Урок ${g.n} потрібен ${dm(g.d)}, `+(g.due<t?`<em>здати треба було ${dm(g.due)}</em>`:`здати до ${dm(g.due)}`):'Усе готово до кінця програми'):'Програму завершено'}</span><button data-set="${esc(p.id)}" id="set-${esc(p.id)}"${p.check?' class="chk"':''}>${p.check?'Перевірити дні занять':'Розклад'}</button></div>
+  <div class="road">${f.slice(0,12).map(x=>`<button class="s${x.s}${x.s<3&&x.due<t?' late':''}" data-l="${esc(p.id)}|${x.n}" aria-label="${esc(name(p,x.n))}, ${dm(x.d)}, ${ST[x.s]}">${x.n}<small>${sh(x.d)}</small></button>`).join('')}</div></div>`}).join('');
+ const m0=Date.UTC(view[0],view[1],1)/D,m1=Date.UTC(view[0],view[1]+1,1)/D,s=m0-wd(m0),e=m1+(7-wd(m1))%7;let h='';
+ $('mon').textContent=fmt(m0,{month:'long',year:'numeric'}).replace(/^./,c=>c.toUpperCase());
+ for(let d=s;d<e;d++){const chip=(x,due)=>`<button class="chip ${CL[x.p.id]||'mc'} ${due?'due':'s'+x.s}${due&&d<t?' late':''}" data-l="${esc(x.p.id)}|${x.n}" title="${esc(x.p.name+': '+name(x.p,x.n))}" aria-label="${due?'Здати: ':''}${esc(x.p.name+', '+name(x.p,x.n))}">${due?'⚑ ':''}<span class="w">${esc(x.p.short)} </span>${x.n}</button>`;
+  h+=`<div class="day${d<m0||d>=m1?' out':''}${d==t?' now':''}"><i>${new Date(d*D).getUTCDate()}</i>${all.filter(x=>x.d==d).map(x=>chip(x)).join('')}${all.filter(x=>x.due==d&&x.s<3).map(x=>chip(x,1)).join('')}</div>`}
+ $('grid').innerHTML=h;
+ const q=all.filter(x=>x.s<3&&x.d>=t&&x.due<=t+27).sort((a,b)=>a.due-b.due||a.d-b.d),w=t-wd(t);
+ $('todo').innerHTML=[['Прострочено',x=>x.due<t],['Цього тижня',x=>x.due>=t&&x.due<w+7],['Наступного тижня',x=>x.due>=t&&x.due>=w+7&&x.due<w+14],['Далі',x=>x.due>=t&&x.due>=w+14]].map(([a,f],i)=>{const r=q.filter(f);return r.length?`<h3${i?'':' class="late"'}>${a}: ${les(r.length)}</h3>`+r.map(x=>`<div class="row ${CL[x.p.id]||'mc'}"><time>${W[wd(x.due)]} ${sh(x.due)}</time><button data-l="${esc(x.p.id)}|${x.n}"><u></u>${esc(name(x.p,x.n))}<small>${esc(x.p.name)}, заняття ${dm(x.d)}</small></button><select aria-label="Статус" id="q-${esc(x.p.id)}-${x.n}" data-st="${esc(x.p.id)}|${x.n}">${opts(x.s)}</select></div>`).join(''):''}).join('')||'<p>На найближчі чотири тижні все готово.</p>';
+}
+const say=s=>{$('msg').textContent=s;$('msg').hidden=!s};
+let chain=Promise.resolve();
+function save(p,patch){for(const k in patch)p[k]=patch[k]&&!Array.isArray(patch[k])&&typeof patch[k]=='object'?{...p[k],...patch[k]}:patch[k];draw();busy++;
+ chain=chain.then(()=>db.doc('programs/'+p.id).update(patch)).then(()=>say(''),()=>say('Браузер не дозволив зберегти зміну. Вимкніть приватний режим і повторіть.')).finally(()=>busy--)}
+const get=k=>{const[i,n]=k.split('|');return[P.find(p=>p.id==i),+n]};
+function lesson(k){const[p,n]=get(k),x=plan[p.id].find(x=>x.n==n);
+ $('dlg').innerHTML=`<h2>${esc(p.name)}, урок ${n}</h2><p>Заняття ${W[wd(x.d)]}, ${dm(x.d)}. Здати до ${dm(x.due)}.</p><label>Статус<select id="f-st">${opts(x.s)}</select></label><label>Назва<input id="f-t" value="${esc(p.titles?.[n])}"></label><label>Нотатка<textarea id="f-n" rows="3" placeholder="Хто робить, чого бракує, посилання">${esc(p.notes?.[n])}</textarea></label><div class="act"><button class="pri" id="ok">Зберегти</button><button id="skip">Заняття цього дня не буде</button><button id="no">Закрити</button></div>`;
+ $('ok').onclick=()=>{save(p,{st:{[n]:+$('f-st').value},titles:{[n]:$('f-t').value.trim()},notes:{[n]:$('f-n').value.trim()}});$('dlg').close()};
+ $('skip').onclick=()=>{save(p,{pauses:[...(p.pauses||[]),{a:iso(x.d),b:iso(x.d)}]});$('dlg').close()};
+ $('no').onclick=()=>$('dlg').close();$('dlg').showModal()}
+function setup(id){const p=P.find(p=>p.id==id),t=today(),nx=plan[id].find(x=>x.d>=t)||{n:p.lesson,d:num(p.date)};let pz=[...(p.pauses||[])];
+ $('dlg').innerHTML=`<h2>${esc(p.name)}: розклад</h2><div class="two"><label>Наступний урок<input id="s-n" type="number" min="1" value="${nx.n}"></label><label>Його дата<input id="s-d" type="date" value="${iso(nx.d)}"></label></div><label>Дні занять</label><div class="days">${W.map((w,i)=>`<label><input type="checkbox" id="s-w${i}"${p.days.includes(i)?' checked':''}><span>${w}</span></label>`).join('')}</div><div class="two"><label>Здавати за скільки днів<input id="s-l" type="number" min="0" max="60" value="${p.lead}"></label><label>Усього уроків<input id="s-t" type="number" min="1" max="300" value="${p.total}"></label></div><label>Паузи та свята</label><div id="pz"></div><div class="two"><label>З<input id="s-a" type="date"></label><label>До<input id="s-b" type="date"></label></div><div class="act"><button id="addp">Додати паузу</button></div><p id="err" role="alert"></p><div class="act"><button class="pri" id="ok">Зберегти розклад</button><button id="no">Закрити</button></div>`;
+ const list=()=>{$('pz').innerHTML=pz.map((x,i)=>`<div class="pz"><span>${dm(num(x.a))}${x.a==x.b?'':' – '+dm(num(x.b))}</span><button data-i="${i}">Прибрати</button></div>`).join('')||'<p>Пауз немає.</p>'};list();
+ $('pz').onclick=e=>{const i=e.target.dataset.i;if(i!=null){pz.splice(i,1);list()}};
+ const add=()=>{const a=$('s-a').value,b=$('s-b').value||a;if(!a)return true;if(b<a){$('err').textContent='Кінець паузи раніше за початок.';return false}pz.push({a,b});$('s-a').value=$('s-b').value='';$('err').textContent='';list();return true};
+ $('addp').onclick=add;$('no').onclick=()=>$('dlg').close();
+ $('ok').onclick=()=>{const days=W.map((_,i)=>i).filter(i=>$('s-w'+i).checked),n=+$('s-n').value,tt=+$('s-t').value,l=+$('s-l').value;
+  if(!days.length||!$('s-d').value||!(n>=1)||!(tt>=n)||!(l>=0)){$('err').textContent='Вкажіть дату, хоча б один день занять і номер уроку в межах програми.';return}
+  if(!add())return;const o={days,lead:l,total:tt,pauses:pz,check:false};
+  // опорну точку змінюємо, лише якщо її справді змінили
+  if(n!=nx.n||$('s-d').value!=iso(nx.d)||String(days)!=String(p.days)){o.lesson=n;o.date=$('s-d').value}
+  save(p,o);$('dlg').close()};$('dlg').showModal()}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-l],[data-set]');if(b)b.dataset.set?setup(b.dataset.set):lesson(b.dataset.l)});
+$('todo').addEventListener('change',e=>{const k=e.target.dataset.st;if(k){const[p,n]=get(k);save(p,{st:{[n]:+e.target.value}})}});
+const go=k=>{const x=new Date(view[0],view[1]+k,1);view=[x.getFullYear(),x.getMonth()];draw()};
+$('prev').onclick=()=>go(-1);$('next').onclick=()=>go(1);$('tod').onclick=()=>{view=null;draw()};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&P.length&&!$('dlg').open)draw()});
+// Автономна версія: початкові дані нижче, зміни зберігаються в localStorage цього браузера
+const KEY='lesson-calendar-v1',SEED=[
+ {
+  "pauses": [],
+  "st": {},
+  "notes": {},
+  "check": true,
+  "lead": 3,
+  "id": "mc",
+  "o": 1,
+  "name": "Minecraft Kids",
+  "short": "Minecraft",
+  "total": 96,
+  "readyTo": 16,
+  "lesson": 15,
+  "date": "2027-01-02",
+  "days": [
+   2,
+   5
+  ],
+  "titles": {
+   "15": "Пасіка магічних бджіл",
+   "16": "Лабіринт та головоломки",
+   "17": "Піксельні пригоди",
+   "18": "Кристал чисел",
+   "19": "Об'ємні пригоди у Венеції",
+   "21": "Нескінченний парк",
+   "22": "Село Догори",
+   "23": "Район магічних фігур",
+   "24": "Арена з монстрами",
+   "25": "Вулканічна пригода",
+   "26": "Таємниче підземне місто",
+   "27": "Торговельний центр",
+   "28": "Секретна місія Агента",
+   "29": "Пригодницький спортмайданчик під землею",
+   "30": "Чарівний конструктор-парк",
+   "31": "Алея декоративних структур"
+  }
+ },
+ {
+  "pauses": [],
+  "st": {},
+  "notes": {},
+  "check": true,
+  "lead": 3,
+  "id": "kids",
+  "o": 2,
+  "name": "LetMe Kids",
+  "short": "Kids",
+  "total": 48,
+  "readyTo": 4,
+  "lesson": 3,
+  "date": "2027-01-02",
+  "days": [
+   5
+  ],
+  "titles": {
+   "7": "Кажу словами",
+   "8": "Мої три стратегії"
+  }
+ },
+ {
+  "pauses": [],
+  "st": {},
+  "notes": {},
+  "check": true,
+  "lead": 3,
+  "id": "jun",
+  "o": 3,
+  "name": "LetMe Junior",
+  "short": "Junior",
+  "total": 48,
+  "readyTo": 4,
+  "lesson": 3,
+  "date": "2027-01-02",
+  "days": [
+   5
+  ],
+  "titles": {
+   "3": "Не згоден — і це нормально",
+   "4": "Коли всі дивляться",
+   "5": "Емоції під мікроскопом",
+   "6": "Мої тригери",
+   "7": "Секунда до вибуху",
+   "8": "Мій план спокою"
+  }
+ }
+];
+db={doc:()=>({update:async()=>localStorage.setItem(KEY,JSON.stringify(P))})};
+try{P=JSON.parse(localStorage.getItem(KEY))||SEED}catch{P=SEED}
+draw();
+}
+</script></body></html>
